@@ -1,0 +1,958 @@
+// ===================================================
+//  EMAIL CONFIG — FormSubmit (NO API KEY NEEDED!)
+//  ✅ Sirf ek baar: Primelogicx@gmail.com ko ek
+//     verification email aayegi — confirm karo, bas!
+//     Uske baad har confirmation automatically aayegi.
+// ===================================================
+const NOTIFY_EMAIL = "Primelogicx@gmail.com";
+// FormSubmit endpoint — no account, no keys needed:
+const FORM_SUBMIT_URL = `https://formsubmit.co/ajax/${NOTIFY_EMAIL}`;
+
+// ===================================================
+//  STATE
+// ===================================================
+const state = {
+    step:     1,
+    total:    5,
+    name:     '',
+    date:     '',
+    rawDate:  '',
+    time:     '',
+    activity: '',
+    price:    '',
+    payment:  ''
+};
+
+const taunts = [
+    "Nahi keh ke dekho... 😏",
+    "Yeh button tumhare liye nahi! 😂",
+    "Ice cream pighal jayegi agar No kaha! 🍦",
+    "Sach mein? Maine reservation bhi kara li! 😅",
+    "Pakad ke dikhaao! 😤",
+    "LMAOO pakad hi nahi sakte! 😂💕",
+    "Bas YES kar do already!! 🥺🥺",
+    "Yeh button bahut sharminda hai tumse... 😳",
+    "Seriously?! Main rona shuru kar dunga! 😢",
+    "Okay fine... 😤 *bhaag jaata hai*",
+    "Itni baar try kar chuke ho, kuch sharam karo! 😂",
+    "YES wala button wait kar raha hai! 💘",
+    "Dekho kitna cute hun, phir bhi No? 🥺",
+    "Ice cream aur Park... DONO chodoge? 😱",
+    "Theek hai, main ghar ja raha hun... JK! 😂"
+];
+
+let noClickCount   = 0;
+let noButtonPlaced = false;
+let countdownTimer = null;
+let finalTimer     = null;
+let reasonIdx      = 0;
+let reasonInterval = null;
+let loveMeterDone  = false;
+const REASON_COUNT = 3;
+
+// ===================================================
+//  INIT
+// ===================================================
+document.addEventListener('DOMContentLoaded', () => {
+    initCursorDot();
+    initCanvas();
+    initEnvelope();
+    initSound();
+});
+
+// ===================================================
+//  CURSOR DOT
+// ===================================================
+function initCursorDot() {
+    const dot = document.createElement('div');
+    dot.id = 'cursor-dot';
+    document.body.appendChild(dot);
+
+    const trail = [];
+    const TRAIL = 8;
+    for (let i = 0; i < TRAIL; i++) {
+        const t = document.createElement('div');
+        t.style.cssText = `
+            position:fixed; width:${6 - i*0.5}px; height:${6 - i*0.5}px;
+            border-radius:50%; pointer-events:none; z-index:999998;
+            background:rgba(255,77,109,${0.6 - i*0.07});
+            transform:translate(-50%,-50%);
+            transition:left ${0.05 + i*0.03}s ease, top ${0.05 + i*0.03}s ease;
+            mix-blend-mode:screen;
+        `;
+        document.body.appendChild(t);
+        trail.push(t);
+    }
+
+    document.addEventListener('mousemove', e => {
+        dot.style.left = e.clientX + 'px';
+        dot.style.top  = e.clientY + 'px';
+        trail.forEach(t => {
+            t.style.left = e.clientX + 'px';
+            t.style.top  = e.clientY + 'px';
+        });
+    });
+}
+
+// ===================================================
+//  CANVAS — Shooting Stars + Floating Hearts
+// ===================================================
+function initCanvas() {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx    = canvas.getContext('2d');
+    let W, H;
+
+    function resize() {
+        W = canvas.width  = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Floating particles
+    const particles = Array.from({ length: 60 }, () => makeParticle(true));
+    // Shooting stars
+    const shooters  = Array.from({ length: 3 },  () => makeStar());
+
+    function makeParticle(random) {
+        return {
+            x:    Math.random() * (W || 800),
+            y:    random ? Math.random() * (H || 600) : (H || 600) + 20,
+            size: Math.random() * 14 + 7,
+            vy:   -(Math.random() * 0.6 + 0.25),
+            vx:   (Math.random() - 0.5) * 0.3,
+            op:   Math.random() * 0.4 + 0.1,
+            type: Math.random() > 0.45 ? '💗' : (Math.random() > 0.5 ? '✦' : '✿'),
+            rot:  Math.random() * Math.PI * 2,
+            rs:   (Math.random() - 0.5) * 0.015
+        };
+    }
+    function makeStar() {
+        return {
+            x:  Math.random() * (W || 800),
+            y:  Math.random() * (H || 600) * 0.5,
+            vx: (Math.random() * 6 + 4),
+            vy: (Math.random() * 3 + 1.5),
+            len: Math.random() * 120 + 60,
+            op:  0,
+            life: 0,
+            maxLife: Math.random() * 80 + 60,
+            active: false,
+            next: Math.floor(Math.random() * 200)
+        };
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Particles
+        particles.forEach((p, i) => {
+            p.y   += p.vy;
+            p.x   += p.vx;
+            p.rot += p.rs;
+            if (p.y < -30) Object.assign(particles[i], makeParticle(false));
+
+            ctx.save();
+            ctx.globalAlpha = p.op;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.font = `${p.size}px serif`;
+            ctx.fillText(p.type, -p.size / 2, p.size / 2);
+            ctx.restore();
+        });
+
+        // Shooting stars
+        shooters.forEach(s => {
+            if (!s.active) {
+                s.next--;
+                if (s.next <= 0) {
+                    s.x = Math.random() * W * 0.5;
+                    s.y = Math.random() * H * 0.3;
+                    s.vx = Math.random() * 7 + 4;
+                    s.vy = Math.random() * 4 + 2;
+                    s.len = Math.random() * 130 + 70;
+                    s.life = 0;
+                    s.maxLife = Math.random() * 70 + 50;
+                    s.active = true;
+                }
+                return;
+            }
+            s.life++;
+            s.x += s.vx;
+            s.y += s.vy;
+            const t = s.life / s.maxLife;
+            s.op = t < 0.3 ? t / 0.3 : (t > 0.7 ? (1 - t) / 0.3 : 1);
+
+            const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 8, s.y - s.vy * 8);
+            grad.addColorStop(0, `rgba(255,255,255,${s.op})`);
+            grad.addColorStop(0.5, `rgba(255,117,143,${s.op * 0.6})`);
+            grad.addColorStop(1, 'rgba(255,77,109,0)');
+
+            ctx.save();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = '#fff';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(s.x - s.vx * 8, s.y - s.vy * 8);
+            ctx.stroke();
+            ctx.restore();
+
+            if (s.life >= s.maxLife) {
+                s.active = false;
+                s.next = Math.floor(Math.random() * 300 + 150);
+            }
+        });
+
+        requestAnimationFrame(draw);
+    }
+    draw();
+}
+
+// ===================================================
+//  ENVELOPE INTRO
+// ===================================================
+function initEnvelope() {
+    const envelope = document.getElementById('envelope');
+    const letter   = document.getElementById('letter');
+    const flap     = document.getElementById('env-flap');
+    const btnOpen  = document.getElementById('btn-open-letter');
+    const screen   = document.getElementById('envelope-screen');
+    let opened = false;
+
+    // Typewriter the letter text
+    const letterText = "Main kuch waqt se yeh poochna chahta tha... Tumhara saath mujhe bahut acha lagta hai. Kya tum mere saath ek khaas din guzarogi? 🌸";
+    typewriteLetter(letterText);
+
+    function typewriteLetter(text) {
+        const el = document.getElementById('letter-body');
+        let i = 0;
+        el.textContent = '';
+        // Don't start until letter is visible
+        setTimeout(() => {
+            const iv = setInterval(() => {
+                if (i >= text.length) { clearInterval(iv); return; }
+                el.textContent += text[i++];
+            }, 40);
+        }, 1500);
+    }
+
+    envelope.addEventListener('click', openEnvelope);
+
+    function openEnvelope() {
+        if (opened) return;
+        opened = true;
+
+        // 1. Open flap
+        envelope.classList.add('open');
+
+        // 2. Slide letter up
+        setTimeout(() => {
+            letter.classList.add('visible');
+        }, 400);
+    }
+
+    btnOpen.addEventListener('click', () => {
+        // Transition to main app
+        screen.classList.add('closing');
+        setTimeout(() => {
+            screen.style.display = 'none';
+            const app = document.getElementById('main-app');
+            app.classList.remove('hidden');
+            initMainApp();
+        }, 800);
+    });
+}
+
+// ===================================================
+//  MAIN APP INIT (called after envelope)
+// ===================================================
+function initMainApp() {
+    setTodayAsMinDate();
+    initLoveMeter();
+    initReasons();
+    initStep1();
+    initStep2();
+    initStep3();
+    initStep4();
+}
+
+// ===================================================
+//  LOVE METER
+// ===================================================
+function initLoveMeter() {
+    if (loveMeterDone) return;
+    loveMeterDone = true;
+    const fill = document.getElementById('love-fill');
+    const pct  = document.getElementById('lm-pct');
+    let val = 0;
+    const iv = setInterval(() => {
+        val += Math.random() * 3 + 1;
+        if (val >= 100) {
+            val = 100;
+            clearInterval(iv);
+            pct.style.color = '#ffd60a';
+            pct.textContent = '100% 💯';
+        } else {
+            pct.textContent = Math.floor(val) + '%';
+        }
+        fill.style.width = val + '%';
+    }, 40);
+}
+
+// ===================================================
+//  REASONS CAROUSEL
+// ===================================================
+function initReasons() {
+    const wrap  = document.getElementById('reasons-wrap');
+    const dots  = document.getElementById('reason-dots');
+
+    // Add tap hint
+    const hint = document.createElement('span');
+    hint.classList.add('reasons-tap-hint');
+    hint.textContent = 'tap to see more →';
+    wrap.appendChild(hint);
+
+    function showReason(idx) {
+        document.querySelectorAll('.reason-card').forEach((c, i) => {
+            c.classList.toggle('active', i === idx);
+        });
+        document.querySelectorAll('.rdot').forEach((d, i) => {
+            d.classList.toggle('active', i === idx);
+        });
+    }
+
+    // Auto-advance
+    reasonInterval = setInterval(() => {
+        reasonIdx = (reasonIdx + 1) % REASON_COUNT;
+        showReason(reasonIdx);
+    }, 3000);
+
+    // Tap to advance
+    wrap.addEventListener('click', () => {
+        clearInterval(reasonInterval);
+        reasonIdx = (reasonIdx + 1) % REASON_COUNT;
+        showReason(reasonIdx);
+        reasonInterval = setInterval(() => {
+            reasonIdx = (reasonIdx + 1) % REASON_COUNT;
+            showReason(reasonIdx);
+        }, 3000);
+    });
+}
+
+// ===================================================
+//  STEP NAVIGATION
+// ===================================================
+function goToStep(n) {
+    document.getElementById(`step-${state.step}`).classList.remove('active');
+    document.getElementById(`step-${state.step}`).classList.add('hidden');
+    state.step = n;
+    document.getElementById(`step-${n}`).classList.remove('hidden');
+    document.getElementById(`step-${n}`).classList.add('active');
+    updateProgress(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function goBack(from) { goToStep(from - 1); }
+
+function updateProgress(n) {
+    document.getElementById('progress-bar').style.width = (n / state.total * 100) + '%';
+    document.querySelectorAll('.p-step').forEach(el => {
+        const s = +el.dataset.step;
+        el.classList.remove('active', 'done');
+        if (s === n) el.classList.add('active');
+        else if (s < n) el.classList.add('done');
+    });
+}
+
+// ===================================================
+//  STEP 1 — Proposal & No-Button
+// ===================================================
+function initStep1() {
+    const btnYes  = document.getElementById('btn-yes');
+    const btnNo   = document.getElementById('btn-no');
+    const taunt   = document.getElementById('no-taunt');
+    const counter = document.getElementById('no-counter');
+
+    btnYes.addEventListener('click', () => {
+        launchHeartBurst();
+        setTimeout(() => goToStep(2), 400);
+    });
+
+    function getRandPos() {
+        const pad = 24;
+        const bw  = btnNo.offsetWidth  || 100;
+        const bh  = btnNo.offsetHeight || 46;
+        const vw  = window.innerWidth;
+        const vh  = window.innerHeight;
+        return {
+            x: pad + Math.random() * (vw - bw - pad * 2),
+            y: 80 + Math.random() * (vh - bh - 80 - pad)
+        };
+    }
+
+    function runAway(e) {
+        e.preventDefault && e.preventDefault();
+
+        if (!noButtonPlaced) {
+            const r = btnNo.getBoundingClientRect();
+            btnNo.style.cssText += `position:fixed;left:${r.left}px;top:${r.top}px;z-index:9999;margin:0;`;
+            noButtonPlaced = true;
+        }
+
+        const pos = getRandPos();
+        btnNo.style.left = pos.x + 'px';
+        btnNo.style.top  = pos.y + 'px';
+
+        noClickCount++;
+        const ns = Math.max(0.3, 1 - noClickCount * 0.055);
+        btnNo.style.transform = `scale(${ns})`;
+        btnNo.style.opacity   = String(Math.max(0.45, 1 - noClickCount * 0.035));
+
+        // YES grows
+        const ys = Math.min(1.55, 1 + noClickCount * 0.07);
+        btnYes.style.transform  = `scale(${ys})`;
+        btnYes.style.boxShadow  = `0 0 ${10 + noClickCount * 6}px rgba(255,77,109,0.85)`;
+
+        // Taunt
+        taunt.classList.remove('hidden');
+        taunt.textContent = taunts[noClickCount % taunts.length];
+
+        // Counter
+        counter.classList.remove('hidden');
+        counter.textContent = `${noClickCount} baar try kar chuke ho 😂`;
+
+        // Floating 💔 at cursor
+        spawnFloatEmoji(e.clientX || pos.x + 50, e.clientY || pos.y + 20, '💔');
+
+        // Wobble after 5
+        if (noClickCount >= 5) {
+            btnNo.style.animation = 'wobbleNo 0.4s ease';
+            setTimeout(() => { btnNo.style.animation = ''; }, 400);
+        }
+    }
+
+    btnNo.addEventListener('mouseenter', runAway);
+    btnNo.addEventListener('touchstart', runAway, { passive: false });
+    btnNo.addEventListener('click', runAway);
+}
+
+// ===================================================
+//  STEP 2 — Date & Time
+// ===================================================
+function initStep2() {
+    const datePick = document.getElementById('date-picker');
+    const timePick = document.getElementById('time-picker');
+    const cdv      = document.getElementById('countdown-preview');
+
+    function updatePreview() {
+        if (!datePick.value || !timePick.value) return;
+        cdv.classList.remove('hidden');
+        state.rawDate = `${datePick.value}T${timePick.value}`;
+        startCountdownPreview(state.rawDate);
+    }
+
+    datePick.addEventListener('change', updatePreview);
+    timePick.addEventListener('change', updatePreview);
+
+    document.getElementById('btn-next-2').addEventListener('click', () => {
+        if (!datePick.value || !timePick.value) {
+            shake(document.getElementById('btn-next-2'));
+            alert('Date aur time dono select karo! ⏰');
+            return;
+        }
+        state.date    = formatDate(datePick.value);
+        state.time    = formatTime(timePick.value);
+        state.rawDate = `${datePick.value}T${timePick.value}`;
+        state.name    = document.getElementById('name-input').value.trim() || 'Meri Jaan';
+        goToStep(3);
+    });
+}
+
+function startCountdownPreview(rawDate) {
+    if (countdownTimer) clearInterval(countdownTimer);
+    function tick() {
+        const diff = new Date(rawDate) - new Date();
+        if (diff <= 0) {
+            document.getElementById('cd-days').textContent  = '00';
+            document.getElementById('cd-hours').textContent = '00';
+            document.getElementById('cd-mins').textContent  = '00';
+            document.getElementById('cd-secs').textContent  = '00';
+            return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000)  / 60000);
+        const s = Math.floor((diff % 60000)    / 1000);
+        document.getElementById('cd-days').textContent  = String(d).padStart(2,'0');
+        document.getElementById('cd-hours').textContent = String(h).padStart(2,'0');
+        document.getElementById('cd-mins').textContent  = String(m).padStart(2,'0');
+        document.getElementById('cd-secs').textContent  = String(s).padStart(2,'0');
+    }
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+}
+
+// ===================================================
+//  STEP 3 — Activity
+// ===================================================
+function initStep3() {
+    const cards = document.querySelectorAll('.menu-card');
+    cards.forEach(c => c.addEventListener('click', () => {
+        cards.forEach(x => x.classList.remove('selected'));
+        c.classList.add('selected');
+        state.activity = c.dataset.activity;
+        state.price    = '₨ ' + parseInt(c.dataset.price).toLocaleString();
+        spawnFloatEmoji(
+            c.getBoundingClientRect().left + c.offsetWidth / 2,
+            c.getBoundingClientRect().top,
+            c.querySelector('.menu-emoji').textContent
+        );
+    }));
+
+    document.getElementById('btn-next-3').addEventListener('click', () => {
+        if (!state.activity) { shake(document.getElementById('btn-next-3')); alert('Koi activity choose karo! 🥺'); return; }
+        goToStep(4);
+    });
+}
+
+// ===================================================
+//  STEP 4 — Payment
+// ===================================================
+function initStep4() {
+    const payCards = document.querySelectorAll('.payment-card');
+    payCards.forEach(c => c.addEventListener('click', () => {
+        payCards.forEach(x => x.classList.remove('selected'));
+        c.classList.add('selected');
+        state.payment = c.dataset.payment;
+    }));
+
+    document.getElementById('btn-confirm').addEventListener('click', async () => {
+        if (!state.payment) { shake(document.getElementById('btn-confirm')); alert('Payment method choose karo! 💳'); return; }
+
+        const btn = document.getElementById('btn-confirm');
+        btn.textContent = 'Bhej raha hun... 💌';
+        btn.disabled    = true;
+
+        // Fill summary
+        document.getElementById('s-name').textContent     = state.name;
+        document.getElementById('s-date').textContent     = state.date;
+        document.getElementById('s-time').textContent     = state.time;
+        document.getElementById('s-activity').textContent = state.activity;
+        document.getElementById('s-price').textContent    = state.price;
+        document.getElementById('s-payment').textContent  = state.payment;
+
+        // Fill polaroid
+        document.getElementById('pol-activity').textContent  = state.activity.split(' ').slice(-1)[0] || '💕';
+        document.getElementById('pol-date-label').textContent = state.date;
+        document.getElementById('pol-caption').textContent    = `${state.name} 💕`;
+        animatePolaroidHearts();
+
+        await sendEmail();
+        goToStep(5);
+
+        // Start final live countdown
+        if (state.rawDate) {
+            startFinalCountdown(state.rawDate);
+        }
+
+        setTimeout(launchConfetti, 300);
+        setTimeout(launchFireworks, 600);
+    });
+}
+
+// ===================================================
+//  FINAL COUNTDOWN (live on step 5)
+// ===================================================
+function startFinalCountdown(rawDate) {
+    if (finalTimer) clearInterval(finalTimer);
+    function tick() {
+        const diff = new Date(rawDate) - new Date();
+        if (diff <= 0) {
+            document.getElementById('fcd-days').textContent  = 'AJ';
+            document.getElementById('fcd-hours').textContent = 'HAI';
+            document.getElementById('fcd-mins').textContent  = '🎉';
+            document.getElementById('fcd-secs').textContent  = '!!';
+            clearInterval(finalTimer);
+            return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000)  / 60000);
+        const s = Math.floor((diff % 60000)    / 1000);
+        document.getElementById('fcd-days').textContent  = String(d).padStart(2,'0');
+        document.getElementById('fcd-hours').textContent = String(h).padStart(2,'0');
+        document.getElementById('fcd-mins').textContent  = String(m).padStart(2,'0');
+        document.getElementById('fcd-secs').textContent  = String(s).padStart(2,'0');
+    }
+    tick();
+    finalTimer = setInterval(tick, 1000);
+}
+
+// ===================================================
+//  POLAROID HEARTS ANIMATION
+// ===================================================
+function animatePolaroidHearts() {
+    const container = document.getElementById('pol-hearts');
+    const emojis = ['💕','💗','💖','✨','🌸'];
+    for (let i = 0; i < 12; i++) {
+        setTimeout(() => {
+            const h = document.createElement('div');
+            h.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            h.style.cssText = `
+                position:absolute; font-size:${Math.random()*10+8}px;
+                left:${Math.random()*90}%; top:${Math.random()*90}%;
+                opacity:0; animation:polHeart 2s ease ${Math.random()*1.5}s infinite;
+                pointer-events:none;
+            `;
+            container.appendChild(h);
+        }, i * 200);
+    }
+
+    if (!document.getElementById('polheart-style')) {
+        const s = document.createElement('style');
+        s.id = 'polheart-style';
+        s.textContent = `
+            @keyframes polHeart {
+                0%   { opacity:0; transform:translateY(10px) scale(0.5); }
+                40%  { opacity:1; }
+                100% { opacity:0; transform:translateY(-30px) scale(1.2); }
+            }
+        `;
+        document.head.appendChild(s);
+    }
+}
+
+// ===================================================
+//  EMAIL — FormSubmit.co (No API key needed!)
+// ===================================================
+async function sendEmail() {
+    showToast('💌 Email bhej raha hun...', 'info');
+    try {
+        const res = await fetch(FORM_SUBMIT_URL, {
+            method:  'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept':       'application/json'
+            },
+            body: JSON.stringify({
+                _subject:  `💌 Date Confirm! — ${state.name} ne date choose ki!`,
+                _template: 'table',
+                _captcha:  'false',
+                Naam:      state.name,
+                Date:      state.date,
+                Time:      state.time,
+                Activity:  state.activity,
+                Price:     state.price,
+                Payment:   state.payment
+            })
+        });
+        const data = await res.json();
+        if (data.success === 'true' || data.success === true) {
+            showToast('✅ Email Primelogicx@gmail.com par bhej di gayi!', 'success');
+        } else {
+            // First time — verification email aati hai
+            showToast('📬 Inbox check karo: verification email aayegi!', 'warning');
+        }
+    } catch(e) {
+        console.warn('Email error:', e);
+        showToast('⚠️ Email nahi gayi — internet check karo', 'error');
+    }
+}
+
+// ===================================================
+//  WHATSAPP SHARE
+// ===================================================
+function shareWhatsApp() {
+    const msg = `🎉 *Date Confirm Ho Gayi!* 💖\n\n` +
+        `👤 Naam: ${state.name}\n` +
+        `📅 Date: ${state.date}\n` +
+        `⏰ Waqt: ${state.time}\n` +
+        `✨ Activity: ${state.activity}\n` +
+        `💰 Price: ${state.price}\n` +
+        `💳 Payment: ${state.payment}\n\n` +
+        `Can't wait to see you! 🥰`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+// ===================================================
+//  CONFETTI
+// ===================================================
+function launchConfetti() {
+    const colors = ['#ff4d6d','#c77dff','#ffd60a','#9b5de5','#ff758f','#06d6a0','#fff'];
+    const emojis = ['💕','🌸','✨','💖','🎊'];
+    const c      = document.getElementById('confetti-container');
+
+    for (let i = 0; i < 130; i++) {
+        setTimeout(() => {
+            const useEmoji = Math.random() > 0.7;
+            const p = document.createElement('div');
+            p.classList.add('confetti-piece');
+            p.style.left = Math.random() * 100 + 'vw';
+            if (useEmoji) {
+                p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.fontSize = (Math.random() * 14 + 12) + 'px';
+                p.style.background = 'transparent';
+            } else {
+                p.style.width  = (Math.random() * 10 + 6) + 'px';
+                p.style.height = (Math.random() * 10 + 6) + 'px';
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            }
+            const dur = (Math.random() * 2.5 + 2) + 's';
+            p.style.animationDuration = dur;
+            p.style.setProperty('--sway', (Math.random() * 240 - 120) + 'px');
+            c.appendChild(p);
+            setTimeout(() => p.remove(), parseFloat(dur) * 1000 + 200);
+        }, i * 25);
+    }
+}
+
+// ===================================================
+//  CANVAS FIREWORKS on YES / CONFIRM
+// ===================================================
+function launchFireworks() {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx    = canvas.getContext('2d');
+    const colors = ['#ff4d6d','#ffd60a','#c77dff','#fff','#06d6a0','#ff758f'];
+
+    function burst(x, y, color) {
+        const particles = [];
+        for (let i = 0; i < 60; i++) {
+            const angle = (Math.PI * 2 / 60) * i;
+            const speed = Math.random() * 6 + 3;
+            particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                alpha: 1,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 3 + 1.5
+            });
+        }
+
+        function animate() {
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
+                p.vx *= 0.98;
+                p.alpha -= 0.018;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+            if (particles.some(p => p.alpha > 0)) requestAnimationFrame(animate);
+        }
+        animate();
+    }
+
+    // 5 bursts at random positions
+    for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+            burst(
+                Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+                Math.random() * canvas.height * 0.5 + 50,
+                colors[i]
+            );
+        }, i * 300);
+    }
+}
+
+function launchHeartBurst() {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx    = canvas.getContext('2d');
+    const cx     = canvas.width / 2, cy = canvas.height / 2;
+    const emojis = ['💖','💗','💕','🌸','✨'];
+
+    const particles = Array.from({ length: 20 }, (_, i) => {
+        const angle = (Math.PI * 2 / 20) * i;
+        const speed = Math.random() * 8 + 4;
+        return { x: cx, y: cy, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+                 emoji: emojis[Math.floor(Math.random()*emojis.length)], alpha: 1, size: Math.random()*18+12 };
+    });
+
+    function draw() {
+        particles.forEach(p => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.vx *= 0.99; p.alpha -= 0.02;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.font = `${p.size}px serif`;
+            ctx.fillText(p.emoji, p.x, p.y);
+            ctx.restore();
+        });
+        if (particles.some(p => p.alpha > 0)) requestAnimationFrame(draw);
+    }
+    draw();
+}
+
+// ===================================================
+//  FLOATING EMOJI
+// ===================================================
+function spawnFloatEmoji(x, y, emoji) {
+    const el = document.createElement('div');
+    el.textContent = emoji;
+    el.style.cssText = `
+        position:fixed; left:${x}px; top:${y}px; font-size:1.6rem;
+        pointer-events:none; z-index:99999;
+        transform:translate(-50%,-50%);
+        animation:floatUpFade 1s ease forwards;
+        user-select:none;
+    `;
+    document.body.appendChild(el);
+    if (!document.getElementById('float-up-style')) {
+        const s = document.createElement('style');
+        s.id = 'float-up-style';
+        s.textContent = `
+            @keyframes floatUpFade {
+                0%   { opacity:1; transform:translate(-50%,-50%) scale(1); }
+                100% { opacity:0; transform:translate(-50%,-300%) scale(1.8); }
+            }
+            @keyframes wobbleNo {
+                0%,100% { rotate:0deg; }
+                25%      { rotate:-10deg; }
+                75%      { rotate:10deg; }
+            }
+        `;
+        document.head.appendChild(s);
+    }
+    setTimeout(() => el.remove(), 1000);
+}
+
+// ===================================================
+//  SOUND (Web Audio API — no external file needed!)
+// ===================================================
+function initSound() {
+    const btn = document.getElementById('sound-toggle');
+    let playing = false;
+    let ctx2, osc, gain;
+
+    function startAmbient() {
+        ctx2 = new (window.AudioContext || window.webkitAudioContext)();
+        // Generate a gentle ambient chord
+        const notes = [261.63, 329.63, 392.00, 523.25]; // C major chord
+        gain = ctx2.createGain();
+        gain.gain.value = 0.04;
+        gain.connect(ctx2.destination);
+
+        notes.forEach((freq, i) => {
+            const o = ctx2.createOscillator();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            const g = ctx2.createGain();
+            g.gain.value = 0.01;
+            o.connect(g);
+            g.connect(ctx2.destination);
+
+            // LFO for gentle swell
+            const lfo = ctx2.createOscillator();
+            lfo.frequency.value = 0.2 + i * 0.05;
+            const lfoGain = ctx2.createGain();
+            lfoGain.gain.value = 0.008;
+            lfo.connect(lfoGain);
+            lfoGain.connect(g.gain);
+            lfo.start();
+            o.start();
+        });
+    }
+
+    btn.addEventListener('click', () => {
+        if (!playing) {
+            startAmbient();
+            btn.textContent = '🔇';
+        } else {
+            ctx2 && ctx2.close();
+            btn.textContent = '🎵';
+        }
+        playing = !playing;
+    });
+}
+
+// ===================================================
+//  UTILITIES
+// ===================================================
+function setTodayAsMinDate() {
+    document.getElementById('date-picker').min = new Date().toISOString().split('T')[0];
+}
+
+function formatDate(str) {
+    return new Date(str + 'T00:00:00').toLocaleDateString('en-US',
+        { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+function formatTime(str) {
+    const [h, m] = str.split(':');
+    const ampm = +h >= 12 ? 'PM' : 'AM';
+    return `${(+h % 12) || 12}:${m} ${ampm}`;
+}
+
+function shake(el) {
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = 'shake 0.4s ease';
+    if (!document.getElementById('shake-style')) {
+        const s = document.createElement('style');
+        s.id = 'shake-style';
+        s.textContent = `@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }`;
+        document.head.appendChild(s);
+    }
+}
+
+// ===================================================
+//  TOAST NOTIFICATIONS
+// ===================================================
+function showToast(message, type = 'info') {
+    // Remove existing toasts
+    document.querySelectorAll('.toast-notif').forEach(t => t.remove());
+
+    const colors = {
+        info:    { bg: 'rgba(155,93,229,0.95)', icon: 'ℹ️' },
+        success: { bg: 'rgba(6,214,160,0.95)',  icon: '✅' },
+        warning: { bg: 'rgba(255,193,7,0.95)',  icon: '📬' },
+        error:   { bg: 'rgba(255,77,109,0.95)', icon: '⚠️' }
+    };
+    const { bg } = colors[type] || colors.info;
+
+    const toast = document.createElement('div');
+    toast.className = 'toast-notif';
+    toast.innerHTML = message;
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 2rem; left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: ${bg};
+        color: white;
+        padding: 14px 28px;
+        border-radius: 50px;
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        z-index: 999999;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        border: 1px solid rgba(255,255,255,0.2);
+        transition: transform 0.4s cubic-bezier(0.23,1,0.32,1), opacity 0.4s ease;
+        white-space: nowrap;
+        max-width: 90vw;
+        text-align: center;
+    `;
+    document.body.appendChild(toast);
+
+    // Animate in
+    requestAnimationFrame(() => {
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+    });
+
+    // Animate out
+    setTimeout(() => {
+        toast.style.transform = 'translateX(-50%) translateY(100px)';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 400);
+    }, type === 'success' ? 4000 : 3000);
+}

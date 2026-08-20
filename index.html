@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💌 A Special Surprise — Just For You</title>
+    <meta name="description" content="A very special surprise date invitation.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Canvas for particles & fireworks -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Step 0: Envelope Intro -->
+    <div id="envelope-screen" class="envelope-screen">
+        <p class="env-hint">Tumhare liye kuch khaas aaya hai... 💌</p>
+        <div class="envelope-wrap" id="envelope-wrap">
+            <div class="envelope" id="envelope">
+                <div class="env-flap" id="env-flap"></div>
+                <div class="env-body">
+                    <div class="env-heart">💗</div>
+                </div>
+            </div>
+            <div class="letter" id="letter">
+                <div class="letter-inner">
+                    <p class="letter-from">For My Favourite Person...</p>
+                    <p class="letter-body" id="letter-body"></p>
+                    <p class="letter-sign">— Someone who cares 💕</p>
+                    <button id="btn-open-letter" class="btn btn-primary ripple">Open Karo 💌</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App (hidden until envelope opened) -->
+    <div id="main-app" class="main-app hidden">
+
+        <!-- Progress Bar -->
+        <div id="progress-bar-container">
+            <div id="progress-bar"></div>
+            <div id="progress-steps">
+                <span class="p-step active" data-step="1">💌</span>
+                <span class="p-step" data-step="2">📅</span>
+                <span class="p-step" data-step="3">✨</span>
+                <span class="p-step" data-step="4">💳</span>
+                <span class="p-step" data-step="5">🎉</span>
+            </div>
+        </div>
+
+        <!-- Sound toggle -->
+        <button id="sound-toggle" class="sound-btn" title="Toggle Music">🎵</button>
+
+        <div class="app-wrapper">
+
+            <!-- ===== STEP 1: The Proposal ===== -->
+            <section id="step-1" class="step active">
+                <div class="card glass-card">
+                    <div class="card-inner">
+                        <!-- Love Meter -->
+                        <div class="love-meter-wrap">
+                            <span class="lm-label">Love Compatibility</span>
+                            <div class="love-meter-bar">
+                                <div class="love-meter-fill" id="love-fill"></div>
+                            </div>
+                            <span class="lm-pct" id="lm-pct">0%</span>
+                        </div>
+
+                        <div class="love-icon pulse-heart">💘</div>
+                        <h1 class="typewriter" id="main-title">Hey, Tum... 🌸</h1>
+                        <p class="tagline fade-in">Ek khaas sawaal poochna tha...</p>
+
+                        <!-- Reasons Carousel -->
+                        <div class="reasons-wrap" id="reasons-wrap">
+                            <div class="reason-card active" data-r="0">
+                                <div class="reason-icon">✨</div>
+                                <p>Tumhari smile dekh ke mera din ban jata hai</p>
+                            </div>
+                            <div class="reason-card" data-r="1">
+                                <div class="reason-icon">🌙</div>
+                                <p>Tumhare saath waqt guzaarna mujhe sabse achha lagta hai</p>
+                            </div>
+                            <div class="reason-card" data-r="2">
+                                <div class="reason-icon">🌸</div>
+                                <p>Tum mere liye sach mein kuch khaas hain 💕</p>
+                            </div>
+                            <div class="reason-dots" id="reason-dots">
+                                <span class="rdot active"></span>
+                                <span class="rdot"></span>
+                                <span class="rdot"></span>
+                            </div>
+                        </div>
+
+                        <div class="question-box">
+                            <h2 class="big-question">Mujhse date par jaogi? 🥺</h2>
+                        </div>
+
+                        <div class="btn-group">
+                            <button id="btn-yes" class="btn btn-primary btn-big ripple">
+                                HAAN! 🥰
+                            </button>
+                            <button id="btn-no" class="btn btn-ghost btn-no-runaway">
+                                Nahi 😢
+                            </button>
+                        </div>
+                        <p id="no-taunt" class="taunt hidden"></p>
+                        <p id="no-counter" class="no-counter hidden"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== STEP 2: Date & Time ===== -->
+            <section id="step-2" class="step hidden">
+                <div class="card glass-card">
+                    <div class="card-inner">
+                        <div class="love-icon">🎉</div>
+                        <h1>Mujhe pata tha! 🎊</h1>
+                        <p class="tagline">Batao kab free ho, jaan! Sab plan kar leta hun.</p>
+                        <div class="form-wrapper">
+                            <div class="input-group">
+                                <label for="date-picker">📅 Date Choose Karo</label>
+                                <input type="date" id="date-picker" class="fancy-input">
+                            </div>
+                            <div class="input-group">
+                                <label for="time-picker">⏰ Time Choose Karo</label>
+                                <input type="time" id="time-picker" class="fancy-input">
+                            </div>
+                            <div class="input-group">
+                                <label for="name-input">💌 Tumhara Naam (optional)</label>
+                                <input type="text" id="name-input" class="fancy-input" placeholder="e.g. Meri Jaan 🌸">
+                            </div>
+                        </div>
+
+                        <!-- Live countdown preview -->
+                        <div class="countdown-preview hidden" id="countdown-preview">
+                            <p class="cdp-label">Hamara date is mein hai:</p>
+                            <div class="cdp-boxes">
+                                <div class="cdp-box"><span id="cd-days">00</span><small>Din</small></div>
+                                <div class="cdp-box"><span id="cd-hours">00</span><small>Ghante</small></div>
+                                <div class="cdp-box"><span id="cd-mins">00</span><small>Minute</small></div>
+                                <div class="cdp-box"><span id="cd-secs">00</span><small>Second</small></div>
+                            </div>
+                        </div>
+
+                        <button id="btn-next-2" class="btn btn-primary btn-full ripple">
+                            Activity Choose Karo ➡️
+                        </button>
+                        <button class="btn btn-back" onclick="goBack(2)">← Wapas</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== STEP 3: Activity Menu ===== -->
+            <section id="step-3" class="step hidden">
+                <div class="card glass-card wide-card">
+                    <div class="card-inner">
+                        <div class="love-icon">🗺️</div>
+                        <h1>Kya Karna Hai? 🤔</h1>
+                        <p class="tagline">Koi bhi choose karo — sab meri taraf se! 😉</p>
+                        <div class="menu-grid">
+                            <div class="menu-card" data-activity="Ice Cream Date 🍦" data-price="750">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">🍦</div>
+                                <h3>Ice Cream Date</h3>
+                                <p>Meethi yaadein, meetha waqt</p>
+                                <div class="price-tag">₨ 750</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            <div class="menu-card" data-activity="Park Picnic 🌳" data-price="800">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">🌳</div>
+                                <h3>Park Picnic</h3>
+                                <p>Sunset, snacks aur sath tumhara</p>
+                                <div class="price-tag">₨ 800</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            <div class="menu-card" data-activity="Fun Outing 🎢" data-price="1200">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">🎢</div>
+                                <h3>Fun Outing</h3>
+                                <p>Masti, games aur adventures</p>
+                                <div class="price-tag">₨ 1,200</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            <div class="menu-card" data-activity="Cozy Café ☕" data-price="950">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">☕</div>
+                                <h3>Cozy Café</h3>
+                                <p>Garma garam coffee, dil ki baatein</p>
+                                <div class="price-tag">₨ 950</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            <div class="menu-card" data-activity="Dinner Date 🍽️" data-price="1500">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">🍽️</div>
+                                <h3>Dinner Date</h3>
+                                <p>Fine dining, sirf tum aur main</p>
+                                <div class="price-tag">₨ 1,500</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            <div class="menu-card" data-activity="Movie Night 🎬" data-price="900">
+                                <div class="card-glow"></div>
+                                <div class="menu-emoji">🎬</div>
+                                <h3>Movie Night</h3>
+                                <p>Popcorn, andhera aur tum 😏</p>
+                                <div class="price-tag">₨ 900</div>
+                                <div class="check-badge">✓</div>
+                            </div>
+                        </div>
+                        <button id="btn-next-3" class="btn btn-primary btn-full ripple">
+                            Payment Choose Karo 💳
+                        </button>
+                        <button class="btn btn-back" onclick="goBack(3)">← Wapas</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== STEP 4: Payment & Pickup ===== -->
+            <section id="step-4" class="step hidden">
+                <div class="card glass-card">
+                    <div class="card-inner">
+                        <div class="love-icon">💳</div>
+                        <h1>Kaise Arrange Karna Hai? 🤝</h1>
+                        <p class="tagline">Jo tumhe comfortable lage, wahi choose karo queen!</p>
+                        <div class="payment-options">
+                            <div class="payment-card" data-payment="💳 Card Payment" id="pay-card">
+                                <div class="pay-icon">💳</div>
+                                <div class="pay-info">
+                                    <h3>Card Se Pay Karo</h3>
+                                    <p>Debit / Credit card</p>
+                                </div>
+                                <div class="pay-check">✓</div>
+                            </div>
+                            <div class="payment-card" data-payment="💵 Cash on Day" id="pay-cash">
+                                <div class="pay-icon">💵</div>
+                                <div class="pay-info">
+                                    <h3>Cash Us Din</h3>
+                                    <p>Milne par pay karo, koi tension nahi!</p>
+                                </div>
+                                <div class="pay-check">✓</div>
+                            </div>
+                            <div class="payment-card" data-payment="🚗 Pick Up Service" id="pay-pickup">
+                                <div class="pay-icon">🚗</div>
+                                <div class="pay-info">
+                                    <h3>Pick Up Service</h3>
+                                    <p>Main khud lene aaunga! 🥰</p>
+                                </div>
+                                <div class="pay-check">✓</div>
+                            </div>
+                        </div>
+                        <button id="btn-confirm" class="btn btn-primary btn-full ripple">
+                            Date Confirm Karo! 💖
+                        </button>
+                        <button class="btn btn-back" onclick="goBack(4)">← Wapas</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== STEP 5: Confirmation ===== -->
+            <section id="step-5" class="step hidden">
+                <div class="card glass-card celebration-card">
+                    <div class="card-inner">
+                        <div class="celebration-header">
+                            <div class="firework-emoji">🎆</div>
+                            <h1 class="celebration-title">Date Pakki Ho Gayi! 💖</h1>
+                        </div>
+
+                        <!-- Polaroid Card -->
+                        <div class="polaroid">
+                            <div class="polaroid-img">
+                                <div class="polaroid-hearts" id="pol-hearts"></div>
+                                <div class="polaroid-text-inner">
+                                    <span id="pol-activity">🍦</span>
+                                    <p id="pol-date-label">Hamari Pehli Date</p>
+                                </div>
+                            </div>
+                            <p class="polaroid-caption" id="pol-caption">Our Special Day 💕</p>
+                        </div>
+
+                        <!-- Summary -->
+                        <div class="summary-box" id="summary-box">
+                            <div class="summary-row"><span>👤 Naam</span><span id="s-name">—</span></div>
+                            <div class="summary-row"><span>📅 Date</span><span id="s-date">—</span></div>
+                            <div class="summary-row"><span>⏰ Time</span><span id="s-time">—</span></div>
+                            <div class="summary-row"><span>✨ Activity</span><span id="s-activity">—</span></div>
+                            <div class="summary-row"><span>💰 Price</span><span id="s-price">—</span></div>
+                            <div class="summary-row"><span>💳 Payment</span><span id="s-payment">—</span></div>
+                        </div>
+
+                        <!-- Live Countdown final -->
+                        <div class="final-countdown" id="final-countdown">
+                            <p class="fcd-label">⏳ Date Mein Kitna Waqt Raha...</p>
+                            <div class="fcd-boxes">
+                                <div class="fcd-box"><span id="fcd-days">00</span><small>Din</small></div>
+                                <div class="fcd-box"><span id="fcd-hours">00</span><small>Ghante</small></div>
+                                <div class="fcd-box"><span id="fcd-mins">00</span><small>Minute</small></div>
+                                <div class="fcd-box"><span id="fcd-secs">00</span><small>Second</small></div>
+                            </div>
+                        </div>
+
+                        <p class="final-tagline">Confirmation email bhej di gayi hai! Mil-te hain jald! 🥰</p>
+
+                        <!-- Share buttons -->
+                        <div class="share-row">
+                            <button class="btn btn-primary ripple" id="btn-whatsapp" onclick="shareWhatsApp()">
+                                📲 WhatsApp Par Share Karo
+                            </button>
+                            <button class="btn btn-ghost" onclick="window.location.reload()">
+                                🔄 Phir Shuru Karo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div><!-- end app-wrapper -->
+    </div><!-- end main-app -->
+
+    <!-- Confetti + floating emoji container -->
+    <div id="confetti-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
