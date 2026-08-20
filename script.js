@@ -1,11 +1,10 @@
 // ===================================================
 //  EMAIL CONFIG — FormSubmit (NO API KEY NEEDED!)
-//  ✅ Sirf ek baar: Primelogicx@gmail.com ko ek
-//     verification email aayegi — confirm karo, bas!
-//     Uske baad har confirmation automatically aayegi.
+//  First submission sends a verification email to
+//  Primelogicx@gmail.com — just click Confirm once!
+//  After that, every confirmation email works automatically.
 // ===================================================
-const NOTIFY_EMAIL = "Primelogicx@gmail.com";
-// FormSubmit endpoint — no account, no keys needed:
+const NOTIFY_EMAIL    = "Primelogicx@gmail.com";
 const FORM_SUBMIT_URL = `https://formsubmit.co/ajax/${NOTIFY_EMAIL}`;
 
 // ===================================================
@@ -24,21 +23,21 @@ const state = {
 };
 
 const taunts = [
-    "Nahi keh ke dekho... 😏",
-    "Yeh button tumhare liye nahi! 😂",
-    "Ice cream pighal jayegi agar No kaha! 🍦",
-    "Sach mein? Maine reservation bhi kara li! 😅",
-    "Pakad ke dikhaao! 😤",
-    "LMAOO pakad hi nahi sakte! 😂💕",
-    "Bas YES kar do already!! 🥺🥺",
-    "Yeh button bahut sharminda hai tumse... 😳",
-    "Seriously?! Main rona shuru kar dunga! 😢",
-    "Okay fine... 😤 *bhaag jaata hai*",
-    "Itni baar try kar chuke ho, kuch sharam karo! 😂",
-    "YES wala button wait kar raha hai! 💘",
-    "Dekho kitna cute hun, phir bhi No? 🥺",
-    "Ice cream aur Park... DONO chodoge? 😱",
-    "Theek hai, main ghar ja raha hun... JK! 😂"
+    "Nice try... that button's not for you! 😏",
+    "Come on, you know you want to say yes! 😂",
+    "The ice cream will melt if you say no! 🍦",
+    "I already made reservations, just saying! 😅",
+    "Catch me if you can! 😤",
+    "LMAO you can't even click it! 😂💕",
+    "Just click YES already!! 🥺🥺",
+    "That button is genuinely embarrassed for you... 😳",
+    "Are you seriously still trying?! 😢",
+    "Okay fine... 😤 *runs away again*",
+    "You've tried so many times, I'm impressed! 😂",
+    "The YES button is feeling lonely over there... 💘",
+    "Look how cute I'm being, and still No? 🥺",
+    "No ice cream AND no park?! Truly heartbreaking 😱",
+    "Okay I'm going home... just kidding! 😂"
 ];
 
 let noClickCount   = 0;
@@ -222,7 +221,7 @@ function initEnvelope() {
     let opened = false;
 
     // Typewriter the letter text
-    const letterText = "Main kuch waqt se yeh poochna chahta tha... Tumhara saath mujhe bahut acha lagta hai. Kya tum mere saath ek khaas din guzarogi? 🌸";
+    const letterText = "I've been wanting to ask you this for a while now... Your company means the world to me. Would you spend a special day with me? 🌸";
     typewriteLetter(letterText);
 
     function typewriteLetter(text) {
@@ -342,16 +341,48 @@ function initReasons() {
 }
 
 // ===================================================
-//  STEP NAVIGATION
+//  STEP NAVIGATION — smooth slide transition
 // ===================================================
 function goToStep(n) {
-    document.getElementById(`step-${state.step}`).classList.remove('active');
-    document.getElementById(`step-${state.step}`).classList.add('hidden');
-    state.step = n;
-    document.getElementById(`step-${n}`).classList.remove('hidden');
-    document.getElementById(`step-${n}`).classList.add('active');
-    updateProgress(n);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const fromEl = document.getElementById(`step-${state.step}`);
+    const toEl   = document.getElementById(`step-${n}`);
+    const isForward = n > state.step;
+
+    // Slide out current step
+    fromEl.style.transition = 'opacity 0.3s ease, transform 0.35s cubic-bezier(0.23,1,0.32,1)';
+    fromEl.style.opacity    = '0';
+    fromEl.style.transform  = isForward ? 'translateX(-40px)' : 'translateX(40px)';
+
+    setTimeout(() => {
+        fromEl.classList.remove('active');
+        fromEl.classList.add('hidden');
+        fromEl.style.transform  = '';
+        fromEl.style.opacity    = '';
+        fromEl.style.transition = '';
+
+        state.step = n;
+
+        // Slide in new step
+        toEl.style.opacity   = '0';
+        toEl.style.transform = isForward ? 'translateX(40px)' : 'translateX(-40px)';
+        toEl.classList.remove('hidden');
+        toEl.classList.add('active');
+
+        requestAnimationFrame(() => {
+            toEl.style.transition = 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.23,1,0.32,1)';
+            toEl.style.opacity    = '1';
+            toEl.style.transform  = 'translateX(0)';
+
+            setTimeout(() => {
+                toEl.style.transition = '';
+                toEl.style.opacity    = '';
+                toEl.style.transform  = '';
+            }, 450);
+        });
+
+        updateProgress(n);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 300);
 }
 function goBack(from) { goToStep(from - 1); }
 
@@ -420,7 +451,7 @@ function initStep1() {
 
         // Counter
         counter.classList.remove('hidden');
-        counter.textContent = `${noClickCount} baar try kar chuke ho 😂`;
+        counter.textContent = `${noClickCount} attempt${noClickCount !== 1 ? 's' : ''} and still can't catch it 😂`;
 
         // Floating 💔 at cursor
         spawnFloatEmoji(e.clientX || pos.x + 50, e.clientY || pos.y + 20, '💔');
@@ -458,13 +489,13 @@ function initStep2() {
     document.getElementById('btn-next-2').addEventListener('click', () => {
         if (!datePick.value || !timePick.value) {
             shake(document.getElementById('btn-next-2'));
-            alert('Date aur time dono select karo! ⏰');
+            showToast('Please pick both a date and a time! ⏰', 'error');
             return;
         }
         state.date    = formatDate(datePick.value);
         state.time    = formatTime(timePick.value);
         state.rawDate = `${datePick.value}T${timePick.value}`;
-        state.name    = document.getElementById('name-input').value.trim() || 'Meri Jaan';
+        state.name    = document.getElementById('name-input').value.trim() || 'My Love';
         goToStep(3);
     });
 }
@@ -494,11 +525,20 @@ function startCountdownPreview(rawDate) {
 }
 
 // ===================================================
-//  STEP 3 — Activity
+//  STEP 3 — Activity (with keyboard support)
 // ===================================================
 function initStep3() {
     const cards = document.querySelectorAll('.menu-card');
-    cards.forEach(c => c.addEventListener('click', () => {
+    cards.forEach(c => {
+        // Click
+        c.addEventListener('click', () => selectCard(c, cards));
+        // Keyboard
+        c.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCard(c, cards); }
+        });
+    });
+
+    function selectCard(c, cards) {
         cards.forEach(x => x.classList.remove('selected'));
         c.classList.add('selected');
         state.activity = c.dataset.activity;
@@ -508,10 +548,10 @@ function initStep3() {
             c.getBoundingClientRect().top,
             c.querySelector('.menu-emoji').textContent
         );
-    }));
+    }
 
     document.getElementById('btn-next-3').addEventListener('click', () => {
-        if (!state.activity) { shake(document.getElementById('btn-next-3')); alert('Koi activity choose karo! 🥺'); return; }
+        if (!state.activity) { shake(document.getElementById('btn-next-3')); showToast('Please pick an activity first! 🥺', 'error'); return; }
         goToStep(4);
     });
 }
@@ -528,10 +568,10 @@ function initStep4() {
     }));
 
     document.getElementById('btn-confirm').addEventListener('click', async () => {
-        if (!state.payment) { shake(document.getElementById('btn-confirm')); alert('Payment method choose karo! 💳'); return; }
+        if (!state.payment) { shake(document.getElementById('btn-confirm')); showToast('Please select a payment method! 💳', 'error'); return; }
 
         const btn = document.getElementById('btn-confirm');
-        btn.textContent = 'Bhej raha hun... 💌';
+        btn.textContent = 'Sending confirmation... 💌';
         btn.disabled    = true;
 
         // Fill summary
@@ -569,8 +609,8 @@ function startFinalCountdown(rawDate) {
     function tick() {
         const diff = new Date(rawDate) - new Date();
         if (diff <= 0) {
-            document.getElementById('fcd-days').textContent  = 'AJ';
-            document.getElementById('fcd-hours').textContent = 'HAI';
+            document.getElementById('fcd-days').textContent  = 'TODAY';
+            document.getElementById('fcd-hours').textContent = 'IS';
             document.getElementById('fcd-mins').textContent  = '🎉';
             document.getElementById('fcd-secs').textContent  = '!!';
             clearInterval(finalTimer);
@@ -627,7 +667,7 @@ function animatePolaroidHearts() {
 //  EMAIL — FormSubmit.co (No API key needed!)
 // ===================================================
 async function sendEmail() {
-    showToast('💌 Email bhej raha hun...', 'info');
+    showToast('💌 Sending confirmation email...', 'info');
     try {
         const res = await fetch(FORM_SUBMIT_URL, {
             method:  'POST',
@@ -636,10 +676,10 @@ async function sendEmail() {
                 'Accept':       'application/json'
             },
             body: JSON.stringify({
-                _subject:  `💌 Date Confirm! — ${state.name} ne date choose ki!`,
+                _subject:  `💌 Date Confirmed! — ${state.name} accepted the invitation!`,
                 _template: 'table',
                 _captcha:  'false',
-                Naam:      state.name,
+                Name:      state.name,
                 Date:      state.date,
                 Time:      state.time,
                 Activity:  state.activity,
@@ -649,14 +689,14 @@ async function sendEmail() {
         });
         const data = await res.json();
         if (data.success === 'true' || data.success === true) {
-            showToast('✅ Email Primelogicx@gmail.com par bhej di gayi!', 'success');
+            showToast('✅ Confirmation email sent to Primelogicx@gmail.com!', 'success');
         } else {
-            // First time — verification email aati hai
-            showToast('📬 Inbox check karo: verification email aayegi!', 'warning');
+            // First time — FormSubmit sends a verification email
+            showToast('📬 Check your inbox: a verification email has been sent!', 'warning');
         }
     } catch(e) {
         console.warn('Email error:', e);
-        showToast('⚠️ Email nahi gayi — internet check karo', 'error');
+        showToast('⚠️ Email could not be sent — check your connection', 'error');
     }
 }
 
@@ -664,10 +704,10 @@ async function sendEmail() {
 //  WHATSAPP SHARE
 // ===================================================
 function shareWhatsApp() {
-    const msg = `🎉 *Date Confirm Ho Gayi!* 💖\n\n` +
-        `👤 Naam: ${state.name}\n` +
+    const msg = `🎉 *It's a Date!* 💖\n\n` +
+        `👤 Name: ${state.name}\n` +
         `📅 Date: ${state.date}\n` +
-        `⏰ Waqt: ${state.time}\n` +
+        `⏰ Time: ${state.time}\n` +
         `✨ Activity: ${state.activity}\n` +
         `💰 Price: ${state.price}\n` +
         `💳 Payment: ${state.payment}\n\n` +

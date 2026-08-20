@@ -421,6 +421,12 @@ h1 {
 .form-wrapper { width: 100%; display: flex; flex-direction: column; gap: 0.9rem; }
 .input-group { display: flex; flex-direction: column; gap: 0.45rem; text-align: left; }
 .input-group label { font-weight: 600; color: rgba(255,255,255,0.6); font-size: 0.9rem; }
+.optional { font-weight: 400; font-size: 0.75rem; color: rgba(255,255,255,0.3); margin-left: 4px; }
+.env-tap-hint {
+    font-size: 0.8rem; color: rgba(255,255,255,0.3);
+    margin-top: -1rem; font-style: italic;
+    animation: floatText 2.5s ease-in-out infinite;
+}
 .fancy-input {
     width: 100%; padding: 13px 17px;
     border-radius: 13px; border: 1px solid var(--glass-border);
