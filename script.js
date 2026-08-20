@@ -237,7 +237,12 @@ function initEnvelope() {
         }, 1500);
     }
 
-    envelope.addEventListener('click', openEnvelope);
+    // Clicking ANYWHERE on the envelope screen opens it
+    screen.addEventListener('click', (e) => {
+        // Don't intercept the "Open the Surprise" button — it has its own handler
+        if (e.target.closest('#btn-open-letter')) return;
+        openEnvelope();
+    });
 
     function openEnvelope() {
         if (opened) return;
@@ -246,7 +251,7 @@ function initEnvelope() {
         // 1. Open flap
         envelope.classList.add('open');
 
-        // 2. Slide letter up
+        // 2. Slide letter up after flap animation
         setTimeout(() => {
             letter.classList.add('visible');
         }, 400);
