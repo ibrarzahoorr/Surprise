@@ -25,12 +25,25 @@
 /* ---- Reset ---- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* CURSOR — always show the real OS arrow/pointer, never hide it */
-html, body { cursor: auto !important; scroll-behavior: smooth; }
-button, [role="listitem"], .menu-card, .payment-card,
+/* ============================================================
+   CURSOR — GLOBAL RULE
+   Force real OS arrow on EVERY element. Nothing can hide it.
+   ============================================================ */
+*, *::before, *::after { cursor: auto !important; }
+
+/* Override: interactive elements get the hand pointer */
+button, a, label,
+.btn, .sound-btn, .p-step,
+.menu-card, .payment-card,
 .envelope, .envelope-wrap, .envelope-screen,
-a, label, .btn, .sound-btn, .p-step {
+[role="listitem"], [tabindex="0"] {
     cursor: pointer !important;
+}
+
+/* Canvas & non-interactive overlays — arrow, not crosshair */
+canvas, .confetti-container, body::before {
+    cursor: auto !important;
+    pointer-events: none;
 }
 
 body {
@@ -39,6 +52,7 @@ body {
     color: #fff;
     min-height: 100vh;
     overflow-x: hidden;
+    scroll-behavior: smooth;
 }
 
 /* Animated gradient mesh blobs behind everything */

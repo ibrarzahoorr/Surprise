@@ -411,43 +411,34 @@ function initStep1() {
     const taunt   = document.getElementById('no-taunt');
     const counter = document.getElementById('no-counter');
 
-    // Force real cursor on the page
-    document.documentElement.style.cursor = '';
-    document.body.style.cursor = '';
-
     // ---- YES button click ----
     btnYes.addEventListener('click', () => {
         launchHeartBurst();
-        // Reset No button back to normal
-        btnNo.style.cssText = '';
+        btnNo.style.cssText = '';    // reset No button
         noButtonPlaced = false;
         noClickCount   = 0;
         setTimeout(() => goToStep(2), 400);
     });
 
-    // ---- Compute a GUARANTEED on-screen random position ----
+    // ---- GUARANTEED on-screen position ----
     function getSafePos() {
-        // Overestimate button size so it never clips the edge
-        const BW  = 130;
-        const BH  = 55;
-        const PAD = 20;
+        const BW  = 130;   // overestimate width
+        const BH  = 55;    // overestimate height
+        const PAD = 24;
 
         const vw = window.innerWidth;
         const vh = window.innerHeight;
 
-        // Range for x: PAD  →  (vw - BW - PAD)
-        const rangeX = Math.max(1, vw - BW - PAD * 2);
-        // Range for y: 72   →  (vh - BH - PAD)
-        const rangeY = Math.max(1, vh - BH - PAD - 72);
+        const rangeX = Math.max(10, vw - BW - PAD * 2);
+        const rangeY = Math.max(10, vh - BH - PAD - 72);
 
-        // Final clamp — absolute safety net
+        // Double-clamped: can never go off-screen
         const x = Math.min(vw - BW - PAD, Math.max(PAD, PAD + Math.random() * rangeX));
         const y = Math.min(vh - BH - PAD, Math.max(72,  72  + Math.random() * rangeY));
-
         return { x, y };
     }
 
-    // ---- Switch to fixed position (runs only once) ----
+    // ---- Switch to fixed positioning once ----
     function makeFixed() {
         if (noButtonPlaced) return;
         const r = btnNo.getBoundingClientRect();
@@ -456,33 +447,31 @@ function initStep1() {
         btnNo.style.top       = r.top  + 'px';
         btnNo.style.margin    = '0';
         btnNo.style.zIndex    = '99999';
-        btnNo.style.opacity   = '1';
-        btnNo.style.transform = 'scale(1)';
         noButtonPlaced = true;
     }
 
-    // ---- Move No button to a new safe spot ----
+    // ---- Move No button ----
+    let noMoving = false;   // cooldown flag — prevents chain mouseenter
+
     function moveNoButton(fromX, fromY) {
         makeFixed();
 
         const pos = getSafePos();
         btnNo.style.left      = pos.x + 'px';
         btnNo.style.top       = pos.y + 'px';
-        btnNo.style.opacity   = '1';        // ALWAYS fully visible
-        btnNo.style.transform = 'scale(1)'; // NEVER shrink
+        btnNo.style.opacity   = '1';        // always visible
+        btnNo.style.transform = 'scale(1)'; // never shrink
 
         noClickCount++;
 
-        // YES button becomes more prominent
+        // YES grows
         const ys = Math.min(1.5, 1 + noClickCount * 0.06);
         btnYes.style.transform = `scale(${ys})`;
         btnYes.style.boxShadow = `0 0 ${10 + noClickCount * 5}px rgba(255,77,109,0.9)`;
 
-        // Taunt
+        // Taunt + counter
         taunt.classList.remove('hidden');
         taunt.textContent = taunts[noClickCount % taunts.length];
-
-        // Attempt counter
         counter.classList.remove('hidden');
         counter.textContent = `${noClickCount} attempt${noClickCount !== 1 ? 's' : ''} and still can't catch it 😂`;
 
@@ -495,33 +484,35 @@ function initStep1() {
     }
 
     // =========================================================
-    // DESKTOP — mouseenter: button runs the moment cursor enters
-    // This fires BEFORE a click can register → click never lands
+    // DESKTOP — mouseenter with 500ms cooldown
+    // Cooldown stops chain-firing when button lands near cursor
     // =========================================================
     btnNo.addEventListener('mouseenter', (e) => {
+        if (noMoving) return;          // ignore during cooldown
+        noMoving = true;
         moveNoButton(e.clientX, e.clientY);
+        setTimeout(() => { noMoving = false; }, 500);  // 500ms cooldown
     });
 
     // =========================================================
-    // MOBILE — touchstart: button jumps on tap
-    // preventDefault blocks the resulting click event
+    // MOBILE — touchstart moves button, blocks click
     // =========================================================
     btnNo.addEventListener('touchstart', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (noMoving) return;
+        noMoving = true;
         const t = e.touches[0];
         moveNoButton(t.clientX, t.clientY);
+        setTimeout(() => { noMoving = false; }, 500);
     }, { passive: false });
 
-    // Hard block on click (belt-and-suspenders)
+    // Click block — absolute safety net
     btnNo.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        // Still move it in case touchstart was missed
-        moveNoButton(e.clientX, e.clientY);
     });
 }
-
 
 
 
