@@ -411,70 +411,69 @@ function initStep1() {
     const taunt   = document.getElementById('no-taunt');
     const counter = document.getElementById('no-counter');
 
-    // Force the real arrow cursor on the whole page
-    document.documentElement.style.cursor = 'auto';
-    document.body.style.cursor = 'auto';
+    // Force real cursor on the page
+    document.documentElement.style.cursor = '';
+    document.body.style.cursor = '';
 
+    // ---- YES button click ----
     btnYes.addEventListener('click', () => {
         launchHeartBurst();
-        resetNoButton();
+        // Reset No button back to normal
+        btnNo.style.cssText = '';
+        noButtonPlaced = false;
+        noClickCount   = 0;
         setTimeout(() => goToStep(2), 400);
     });
 
-    // ---- Safe random position — ALWAYS inside viewport ----
+    // ---- Compute a GUARANTEED on-screen random position ----
     function getSafePos() {
-        // Use fixed safe estimates for button size
-        const BTN_W = 100;   // conservative estimate for No button width
-        const BTN_H = 50;    // conservative estimate for No button height
-        const PAD   = 32;    // padding from every edge
+        // Overestimate button size so it never clips the edge
+        const BW  = 130;
+        const BH  = 55;
+        const PAD = 20;
 
-        // Use clientWidth/clientHeight (excludes scrollbars)
-        const vw = document.documentElement.clientWidth;
-        const vh = document.documentElement.clientHeight;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
 
-        const minX = PAD;
-        const maxX = vw - BTN_W - PAD;
-        const minY = 70;   // below header/progress bar
-        const maxY = vh - BTN_H - PAD;
+        // Range for x: PAD  →  (vw - BW - PAD)
+        const rangeX = Math.max(1, vw - BW - PAD * 2);
+        // Range for y: 72   →  (vh - BH - PAD)
+        const rangeY = Math.max(1, vh - BH - PAD - 72);
 
-        // Clamp so max is always >= min
-        const safeMaxX = Math.max(minX + 10, maxX);
-        const safeMaxY = Math.max(minY + 10, maxY);
+        // Final clamp — absolute safety net
+        const x = Math.min(vw - BW - PAD, Math.max(PAD, PAD + Math.random() * rangeX));
+        const y = Math.min(vh - BH - PAD, Math.max(72,  72  + Math.random() * rangeY));
 
-        return {
-            x: minX + Math.random() * (safeMaxX - minX),
-            y: minY + Math.random() * (safeMaxY - minY)
-        };
+        return { x, y };
     }
 
-    // ---- Make button fixed in-place (only first time) ----
-    function ensureFixed() {
+    // ---- Switch to fixed position (runs only once) ----
+    function makeFixed() {
         if (noButtonPlaced) return;
         const r = btnNo.getBoundingClientRect();
-        btnNo.style.position = 'fixed';
-        btnNo.style.left     = r.left + 'px';
-        btnNo.style.top      = r.top  + 'px';
-        btnNo.style.margin   = '0';
-        btnNo.style.zIndex   = '99999';
+        btnNo.style.position  = 'fixed';
+        btnNo.style.left      = r.left + 'px';
+        btnNo.style.top       = r.top  + 'px';
+        btnNo.style.margin    = '0';
+        btnNo.style.zIndex    = '99999';
+        btnNo.style.opacity   = '1';
+        btnNo.style.transform = 'scale(1)';
         noButtonPlaced = true;
     }
 
-    // ---- Move No button to a safe random position ----
-    function moveNoButton(cursorX, cursorY) {
-        ensureFixed();
+    // ---- Move No button to a new safe spot ----
+    function moveNoButton(fromX, fromY) {
+        makeFixed();
 
         const pos = getSafePos();
-        btnNo.style.left = pos.x + 'px';
-        btnNo.style.top  = pos.y + 'px';
+        btnNo.style.left      = pos.x + 'px';
+        btnNo.style.top       = pos.y + 'px';
+        btnNo.style.opacity   = '1';        // ALWAYS fully visible
+        btnNo.style.transform = 'scale(1)'; // NEVER shrink
 
         noClickCount++;
 
-        // Shrinks slightly but NEVER invisible — min 65%
-        const ns = Math.max(0.65, 1 - noClickCount * 0.035);
-        btnNo.style.transform = `scale(${ns})`;
-        btnNo.style.opacity   = '1';
-
-        // YES button grows more prominent
+        // YES button becomes more prominent
         const ys = Math.min(1.5, 1 + noClickCount * 0.06);
         btnYes.style.transform = `scale(${ys})`;
         btnYes.style.boxShadow = `0 0 ${10 + noClickCount * 5}px rgba(255,77,109,0.9)`;
@@ -483,11 +482,11 @@ function initStep1() {
         taunt.classList.remove('hidden');
         taunt.textContent = taunts[noClickCount % taunts.length];
 
-        // Counter
+        // Attempt counter
         counter.classList.remove('hidden');
         counter.textContent = `${noClickCount} attempt${noClickCount !== 1 ? 's' : ''} and still can't catch it 😂`;
 
-        spawnFloatEmoji(cursorX, cursorY, '💔');
+        spawnFloatEmoji(fromX, fromY, '💔');
 
         if (noClickCount >= 5) {
             btnNo.style.animation = 'wobbleNo 0.4s ease';
@@ -495,33 +494,17 @@ function initStep1() {
         }
     }
 
-    // ---- Reset No button when YES is clicked ----
-    function resetNoButton() {
-        btnNo.style.cssText = '';
-        noButtonPlaced = false;
-        noClickCount   = 0;
-    }
-
     // =========================================================
-    // DESKTOP: Move when cursor gets within 90px of the button
+    // DESKTOP — mouseenter: button runs the moment cursor enters
+    // This fires BEFORE a click can register → click never lands
     // =========================================================
-    let moveThrottle = null;
-
-    document.addEventListener('mousemove', (e) => {
-        if (moveThrottle) return;
-        moveThrottle = setTimeout(() => { moveThrottle = null; }, 60);
-
-        // Get the button's current rect (works for both static & fixed)
-        const r   = btnNo.getBoundingClientRect();
-        const cx  = r.left + r.width  / 2;
-        const cy  = r.top  + r.height / 2;
-        const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-
-        if (dist < 90) moveNoButton(e.clientX, e.clientY);
+    btnNo.addEventListener('mouseenter', (e) => {
+        moveNoButton(e.clientX, e.clientY);
     });
 
     // =========================================================
-    // MOBILE: tap on No button — move it, never trigger YES
+    // MOBILE — touchstart: button jumps on tap
+    // preventDefault blocks the resulting click event
     // =========================================================
     btnNo.addEventListener('touchstart', (e) => {
         e.preventDefault();
@@ -530,13 +513,17 @@ function initStep1() {
         moveNoButton(t.clientX, t.clientY);
     }, { passive: false });
 
-    // Block click completely (safety net for fast taps)
+    // Hard block on click (belt-and-suspenders)
     btnNo.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        // Still move it in case touchstart was missed
         moveNoButton(e.clientX, e.clientY);
     });
 }
+
+
+
 
 // ===================================================
 //  STEP 2 — Date & Time
