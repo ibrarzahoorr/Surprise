@@ -60,23 +60,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ===================================================
-//  CURSOR DOT
+//  CURSOR TRAIL (decorative only — real cursor stays)
 // ===================================================
 function initCursorDot() {
-    const dot = document.createElement('div');
-    dot.id = 'cursor-dot';
-    document.body.appendChild(dot);
+    // Only show trail on non-touch (desktop) devices
+    if (window.matchMedia('(pointer: coarse)').matches) return;
 
     const trail = [];
     const TRAIL = 8;
     for (let i = 0; i < TRAIL; i++) {
         const t = document.createElement('div');
         t.style.cssText = `
-            position:fixed; width:${6 - i*0.5}px; height:${6 - i*0.5}px;
-            border-radius:50%; pointer-events:none; z-index:999998;
-            background:rgba(255,77,109,${0.6 - i*0.07});
+            position:fixed;
+            width:${Math.max(2, 6 - i * 0.5)}px;
+            height:${Math.max(2, 6 - i * 0.5)}px;
+            border-radius:50%;
+            pointer-events:none;
+            z-index:999998;
+            background:rgba(255,77,109,${Math.max(0.05, 0.55 - i * 0.07)});
             transform:translate(-50%,-50%);
-            transition:left ${0.05 + i*0.03}s ease, top ${0.05 + i*0.03}s ease;
+            transition:left ${0.04 + i * 0.025}s ease, top ${0.04 + i * 0.025}s ease;
             mix-blend-mode:screen;
         `;
         document.body.appendChild(t);
@@ -84,8 +87,6 @@ function initCursorDot() {
     }
 
     document.addEventListener('mousemove', e => {
-        dot.style.left = e.clientX + 'px';
-        dot.style.top  = e.clientY + 'px';
         trail.forEach(t => {
             t.style.left = e.clientX + 'px';
             t.style.top  = e.clientY + 'px';
@@ -412,65 +413,130 @@ function initStep1() {
 
     btnYes.addEventListener('click', () => {
         launchHeartBurst();
+        // Clean up the fixed No button before leaving
+        resetNoButton();
         setTimeout(() => goToStep(2), 400);
     });
 
+    // ---- Safe random position always inside viewport ----
     function getRandPos() {
-        const pad = 24;
-        const bw  = btnNo.offsetWidth  || 100;
-        const bh  = btnNo.offsetHeight || 46;
+        const PAD = 28;
+        const bw  = btnNo.offsetWidth  || 110;
+        const bh  = btnNo.offsetHeight || 48;
         const vw  = window.innerWidth;
         const vh  = window.innerHeight;
-        return {
-            x: pad + Math.random() * (vw - bw - pad * 2),
-            y: 80 + Math.random() * (vh - bh - 80 - pad)
-        };
+        // Keep well inside screen on all sides
+        const x = PAD + Math.random() * Math.max(0, vw - bw - PAD * 2);
+        const y = 80  + Math.random() * Math.max(0, vh - bh - 80 - PAD);
+        return { x, y };
     }
 
-    function runAway(e) {
-        e.preventDefault && e.preventDefault();
+    // ---- Place button in fixed position (first time only) ----
+    function ensureFixed() {
+        if (noButtonPlaced) return;
+        const r = btnNo.getBoundingClientRect();
+        btnNo.style.position = 'fixed';
+        btnNo.style.left     = r.left + 'px';
+        btnNo.style.top      = r.top  + 'px';
+        btnNo.style.margin   = '0';
+        btnNo.style.zIndex   = '9999';
+        noButtonPlaced = true;
+    }
 
-        if (!noButtonPlaced) {
-            const r = btnNo.getBoundingClientRect();
-            btnNo.style.cssText += `position:fixed;left:${r.left}px;top:${r.top}px;z-index:9999;margin:0;`;
-            noButtonPlaced = true;
-        }
+    // ---- Move No button to new random spot ----
+    function moveNoButton(cursorX, cursorY) {
+        ensureFixed();
 
         const pos = getRandPos();
         btnNo.style.left = pos.x + 'px';
         btnNo.style.top  = pos.y + 'px';
 
         noClickCount++;
-        const ns = Math.max(0.3, 1 - noClickCount * 0.055);
+
+        // Shrinks a little but never below 60% — always visible
+        const ns = Math.max(0.6, 1 - noClickCount * 0.04);
         btnNo.style.transform = `scale(${ns})`;
-        btnNo.style.opacity   = String(Math.max(0.45, 1 - noClickCount * 0.035));
+        btnNo.style.opacity   = '1'; // always fully visible
 
-        // YES grows
+        // YES button grows
         const ys = Math.min(1.55, 1 + noClickCount * 0.07);
-        btnYes.style.transform  = `scale(${ys})`;
-        btnYes.style.boxShadow  = `0 0 ${10 + noClickCount * 6}px rgba(255,77,109,0.85)`;
+        btnYes.style.transform = `scale(${ys})`;
+        btnYes.style.boxShadow = `0 0 ${10 + noClickCount * 6}px rgba(255,77,109,0.85)`;
 
-        // Taunt
+        // Taunt message
         taunt.classList.remove('hidden');
         taunt.textContent = taunts[noClickCount % taunts.length];
 
-        // Counter
+        // Attempt counter
         counter.classList.remove('hidden');
         counter.textContent = `${noClickCount} attempt${noClickCount !== 1 ? 's' : ''} and still can't catch it 😂`;
 
-        // Floating 💔 at cursor
-        spawnFloatEmoji(e.clientX || pos.x + 50, e.clientY || pos.y + 20, '💔');
+        // Floating broken heart
+        spawnFloatEmoji(cursorX, cursorY, '💔');
 
-        // Wobble after 5
+        // Wobble animation after several tries
         if (noClickCount >= 5) {
             btnNo.style.animation = 'wobbleNo 0.4s ease';
             setTimeout(() => { btnNo.style.animation = ''; }, 400);
         }
     }
 
-    btnNo.addEventListener('mouseenter', runAway);
-    btnNo.addEventListener('touchstart', runAway, { passive: false });
-    btnNo.addEventListener('click', runAway);
+    // ---- Reset No button to normal flow (used when YES is clicked) ----
+    function resetNoButton() {
+        btnNo.style.position  = '';
+        btnNo.style.left      = '';
+        btnNo.style.top       = '';
+        btnNo.style.transform = '';
+        btnNo.style.opacity   = '';
+        btnNo.style.zIndex    = '';
+        noButtonPlaced = false;
+        noClickCount   = 0;
+    }
+
+    // =========================================================
+    // DESKTOP: mousemove proximity detection
+    // Moves when cursor comes within PROXIMITY_PX of the button
+    // =========================================================
+    const PROXIMITY_PX = 100; // px — how close before it runs
+    let lastMoveTime = 0;
+    const THROTTLE_MS = 80; // don't run more than ~12x per second
+
+    document.addEventListener('mousemove', (e) => {
+        const now = Date.now();
+        if (now - lastMoveTime < THROTTLE_MS) return;
+        lastMoveTime = now;
+
+        if (!noButtonPlaced) {
+            // Check proximity relative to initial layout position
+            const r = btnNo.getBoundingClientRect();
+            const cx = r.left + r.width  / 2;
+            const cy = r.top  + r.height / 2;
+            const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+            if (dist < PROXIMITY_PX) moveNoButton(e.clientX, e.clientY);
+        } else {
+            // After first move, button is fixed — check its current position
+            const cx = parseFloat(btnNo.style.left) + (btnNo.offsetWidth  / 2);
+            const cy = parseFloat(btnNo.style.top)  + (btnNo.offsetHeight / 2);
+            const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+            if (dist < PROXIMITY_PX) moveNoButton(e.clientX, e.clientY);
+        }
+    });
+
+    // =========================================================
+    // MOBILE: touchstart on the No button moves it
+    // (preventDefault stops click from firing)
+    // =========================================================
+    btnNo.addEventListener('touchstart', (e) => {
+        e.preventDefault(); // block the click
+        const touch = e.touches[0];
+        moveNoButton(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    // Safety net: if click somehow fires (very fast tap), just move again
+    btnNo.addEventListener('click', (e) => {
+        e.preventDefault();
+        moveNoButton(e.clientX, e.clientY);
+    });
 }
 
 // ===================================================
