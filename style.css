@@ -24,14 +24,21 @@
 
 /* ---- Reset ---- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+
+/* CURSOR — always show the real OS arrow/pointer, never hide it */
+html, body { cursor: auto !important; scroll-behavior: smooth; }
+button, [role="listitem"], .menu-card, .payment-card,
+.envelope, .envelope-wrap, .envelope-screen,
+a, label, .btn, .sound-btn, .p-step {
+    cursor: pointer !important;
+}
+
 body {
     font-family: 'Outfit', sans-serif;
     background: var(--bg);
     color: #fff;
     min-height: 100vh;
     overflow-x: hidden;
-    /* cursor is the normal OS arrow — no custom override */
 }
 
 /* Animated gradient mesh blobs behind everything */

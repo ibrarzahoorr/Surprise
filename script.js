@@ -411,27 +411,43 @@ function initStep1() {
     const taunt   = document.getElementById('no-taunt');
     const counter = document.getElementById('no-counter');
 
+    // Force the real arrow cursor on the whole page
+    document.documentElement.style.cursor = 'auto';
+    document.body.style.cursor = 'auto';
+
     btnYes.addEventListener('click', () => {
         launchHeartBurst();
-        // Clean up the fixed No button before leaving
         resetNoButton();
         setTimeout(() => goToStep(2), 400);
     });
 
-    // ---- Safe random position always inside viewport ----
-    function getRandPos() {
-        const PAD = 28;
-        const bw  = btnNo.offsetWidth  || 110;
-        const bh  = btnNo.offsetHeight || 48;
-        const vw  = window.innerWidth;
-        const vh  = window.innerHeight;
-        // Keep well inside screen on all sides
-        const x = PAD + Math.random() * Math.max(0, vw - bw - PAD * 2);
-        const y = 80  + Math.random() * Math.max(0, vh - bh - 80 - PAD);
-        return { x, y };
+    // ---- Safe random position — ALWAYS inside viewport ----
+    function getSafePos() {
+        // Use fixed safe estimates for button size
+        const BTN_W = 100;   // conservative estimate for No button width
+        const BTN_H = 50;    // conservative estimate for No button height
+        const PAD   = 32;    // padding from every edge
+
+        // Use clientWidth/clientHeight (excludes scrollbars)
+        const vw = document.documentElement.clientWidth;
+        const vh = document.documentElement.clientHeight;
+
+        const minX = PAD;
+        const maxX = vw - BTN_W - PAD;
+        const minY = 70;   // below header/progress bar
+        const maxY = vh - BTN_H - PAD;
+
+        // Clamp so max is always >= min
+        const safeMaxX = Math.max(minX + 10, maxX);
+        const safeMaxY = Math.max(minY + 10, maxY);
+
+        return {
+            x: minX + Math.random() * (safeMaxX - minX),
+            y: minY + Math.random() * (safeMaxY - minY)
+        };
     }
 
-    // ---- Place button in fixed position (first time only) ----
+    // ---- Make button fixed in-place (only first time) ----
     function ensureFixed() {
         if (noButtonPlaced) return;
         const r = btnNo.getBoundingClientRect();
@@ -439,102 +455,85 @@ function initStep1() {
         btnNo.style.left     = r.left + 'px';
         btnNo.style.top      = r.top  + 'px';
         btnNo.style.margin   = '0';
-        btnNo.style.zIndex   = '9999';
+        btnNo.style.zIndex   = '99999';
         noButtonPlaced = true;
     }
 
-    // ---- Move No button to new random spot ----
+    // ---- Move No button to a safe random position ----
     function moveNoButton(cursorX, cursorY) {
         ensureFixed();
 
-        const pos = getRandPos();
+        const pos = getSafePos();
         btnNo.style.left = pos.x + 'px';
         btnNo.style.top  = pos.y + 'px';
 
         noClickCount++;
 
-        // Shrinks a little but never below 60% — always visible
-        const ns = Math.max(0.6, 1 - noClickCount * 0.04);
+        // Shrinks slightly but NEVER invisible — min 65%
+        const ns = Math.max(0.65, 1 - noClickCount * 0.035);
         btnNo.style.transform = `scale(${ns})`;
-        btnNo.style.opacity   = '1'; // always fully visible
+        btnNo.style.opacity   = '1';
 
-        // YES button grows
-        const ys = Math.min(1.55, 1 + noClickCount * 0.07);
+        // YES button grows more prominent
+        const ys = Math.min(1.5, 1 + noClickCount * 0.06);
         btnYes.style.transform = `scale(${ys})`;
-        btnYes.style.boxShadow = `0 0 ${10 + noClickCount * 6}px rgba(255,77,109,0.85)`;
+        btnYes.style.boxShadow = `0 0 ${10 + noClickCount * 5}px rgba(255,77,109,0.9)`;
 
-        // Taunt message
+        // Taunt
         taunt.classList.remove('hidden');
         taunt.textContent = taunts[noClickCount % taunts.length];
 
-        // Attempt counter
+        // Counter
         counter.classList.remove('hidden');
         counter.textContent = `${noClickCount} attempt${noClickCount !== 1 ? 's' : ''} and still can't catch it 😂`;
 
-        // Floating broken heart
         spawnFloatEmoji(cursorX, cursorY, '💔');
 
-        // Wobble animation after several tries
         if (noClickCount >= 5) {
             btnNo.style.animation = 'wobbleNo 0.4s ease';
             setTimeout(() => { btnNo.style.animation = ''; }, 400);
         }
     }
 
-    // ---- Reset No button to normal flow (used when YES is clicked) ----
+    // ---- Reset No button when YES is clicked ----
     function resetNoButton() {
-        btnNo.style.position  = '';
-        btnNo.style.left      = '';
-        btnNo.style.top       = '';
-        btnNo.style.transform = '';
-        btnNo.style.opacity   = '';
-        btnNo.style.zIndex    = '';
+        btnNo.style.cssText = '';
         noButtonPlaced = false;
         noClickCount   = 0;
     }
 
     // =========================================================
-    // DESKTOP: mousemove proximity detection
-    // Moves when cursor comes within PROXIMITY_PX of the button
+    // DESKTOP: Move when cursor gets within 90px of the button
     // =========================================================
-    const PROXIMITY_PX = 100; // px — how close before it runs
-    let lastMoveTime = 0;
-    const THROTTLE_MS = 80; // don't run more than ~12x per second
+    let moveThrottle = null;
 
     document.addEventListener('mousemove', (e) => {
-        const now = Date.now();
-        if (now - lastMoveTime < THROTTLE_MS) return;
-        lastMoveTime = now;
+        if (moveThrottle) return;
+        moveThrottle = setTimeout(() => { moveThrottle = null; }, 60);
 
-        if (!noButtonPlaced) {
-            // Check proximity relative to initial layout position
-            const r = btnNo.getBoundingClientRect();
-            const cx = r.left + r.width  / 2;
-            const cy = r.top  + r.height / 2;
-            const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-            if (dist < PROXIMITY_PX) moveNoButton(e.clientX, e.clientY);
-        } else {
-            // After first move, button is fixed — check its current position
-            const cx = parseFloat(btnNo.style.left) + (btnNo.offsetWidth  / 2);
-            const cy = parseFloat(btnNo.style.top)  + (btnNo.offsetHeight / 2);
-            const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-            if (dist < PROXIMITY_PX) moveNoButton(e.clientX, e.clientY);
-        }
+        // Get the button's current rect (works for both static & fixed)
+        const r   = btnNo.getBoundingClientRect();
+        const cx  = r.left + r.width  / 2;
+        const cy  = r.top  + r.height / 2;
+        const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+
+        if (dist < 90) moveNoButton(e.clientX, e.clientY);
     });
 
     // =========================================================
-    // MOBILE: touchstart on the No button moves it
-    // (preventDefault stops click from firing)
+    // MOBILE: tap on No button — move it, never trigger YES
     // =========================================================
     btnNo.addEventListener('touchstart', (e) => {
-        e.preventDefault(); // block the click
-        const touch = e.touches[0];
-        moveNoButton(touch.clientX, touch.clientY);
+        e.preventDefault();
+        e.stopPropagation();
+        const t = e.touches[0];
+        moveNoButton(t.clientX, t.clientY);
     }, { passive: false });
 
-    // Safety net: if click somehow fires (very fast tap), just move again
+    // Block click completely (safety net for fast taps)
     btnNo.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         moveNoButton(e.clientX, e.clientY);
     });
 }
